@@ -1,20 +1,22 @@
- 
- 
 # Tech Challenge 3 — AWS Infrastructure with Terraform and Ansible
 
 ## Project Status
 
-**In Progress**
+**Deployment Complete — Successfully Tested**
+
+Terraform successfully provisioned the AWS infrastructure, and Ansible configured the EC2 instance and deployed a custom Hello, World! webpage using Nginx.
+
+The website has been verified through a public AWS Elastic IP address.
 
 ## Project Overview
 
-This project demonstrates Infrastructure as Code (IaC) and configuration management using Terraform, Ansible, and Amazon Web Services (AWS).
+This project demonstrates Infrastructure as Code (IaC) and automated configuration management using Terraform, Ansible, and Amazon Web Services (AWS).
 
-Terraform will provision the AWS infrastructure, including an EC2 instance, S3 bucket, IAM role, security group, and Elastic IP address.
+Terraform provisions an Ubuntu EC2 instance, private S3 bucket, IAM role and instance profile, security group, Elastic IP address, and manages an HTTP Network ACL rule.
 
-Ansible will configure the EC2 instance by installing Nginx and deploying a simple web page that displays "Hello, World!".
+Ansible connects to the EC2 instance over SSH, installs Nginx, ensures the service is running, and deploys a custom HTML webpage.
 
-The goal is to demonstrate automated, repeatable, and secure cloud infrastructure deployment.
+The completed deployment demonstrates how infrastructure provisioning and application configuration can be automated using code.
 
 ## Technologies Used
 
@@ -24,10 +26,11 @@ The goal is to demonstrate automated, repeatable, and secure cloud infrastructur
 - Amazon EC2
 - Amazon S3
 - AWS Identity and Access Management (IAM)
-- AWS Security Groups
+- AWS Security Groups and Network ACLs
 - AWS Elastic IP
 - Ubuntu Linux
-- Nginx Web Server
+- Nginx
+- HTML and CSS
 - Git and GitHub
 - Visual Studio Code
 - Windows PowerShell
@@ -35,21 +38,20 @@ The goal is to demonstrate automated, repeatable, and secure cloud infrastructur
 
 ## AWS Region
 
-The project will be deployed in:
-
 **us-east-2 (Ohio)**
 
 ## Project Architecture
 
-The planned deployment workflow is:
+The deployment follows this workflow:
 
-1. Terraform provisions AWS infrastructure.
-2. AWS creates the EC2 instance and supporting resources.
-3. Terraform associates an Elastic IP with EC2.
-4. Ansible connects to EC2 using SSH.
-5. Ansible installs and configures Nginx.
-6. Ansible deploys the Hello, World! web page.
-7. The website becomes accessible through the Elastic IP address.
+1. Terraform discovers the existing default VPC and available subnets.
+2. Terraform provisions the EC2 instance and supporting AWS resources.
+3. Terraform configures the security group and manages the HTTP Network ACL rule.
+4. Terraform associates an Elastic IP with the EC2 instance.
+5. Ansible connects to EC2 using SSH.
+6. Ansible installs Nginx and ensures the service is running and enabled.
+7. Ansible deploys the custom Hello, World! HTML webpage.
+8. Users access the website through the Elastic IP address.
 
 ## Project Structure
 
@@ -57,101 +59,214 @@ The planned deployment workflow is:
 tech-challenge-3-terraform-ansible/
 |
 |-- terraform/
-|   |-- .gitkeep
+|   |-- .terraform.lock.hcl
+|   |-- data.tf
+|   |-- ec2.tf
+|   |-- elastic_ip.tf
+|   |-- iam.tf
+|   |-- network_acl.tf
+|   |-- outputs.tf
+|   |-- providers.tf
+|   |-- s3.tf
+|   |-- security.tf
+|   |-- terraform.tfvars.example
+|   |-- variables.tf
+|   |-- versions.tf
 |
 |-- ansible/
-|   |-- .gitkeep
+|   |-- files/
+|   |   |-- index.html
+|   |-- install_nginx.yml
 |
 |-- docs/
-|   |-- .gitkeep
+|   |-- hello-world-deployment.png
 |
 |-- .gitignore
 |-- README.md
 ```
 
-Additional Terraform and Ansible files will be added as the project progresses.
+The local Ansible inventory, Terraform state, private keys, credentials, and environment-specific variable values are excluded from version control.
 
 ## Prerequisites
 
-The following tools are required:
-
-- An AWS account with appropriate permissions
-- AWS CLI
+- AWS account with appropriate permissions
+- AWS CLI configured with credentials
 - Terraform
 - Git
 - Visual Studio Code
 - Windows PowerShell
 - WSL2 with Ubuntu
 - Ansible
-- An SSH key pair for EC2 access
+- Existing EC2 SSH key pair
 
-## Planned Deployment Process
+## Terraform Infrastructure Deployment
 
-### Step 1 — Provision Infrastructure
+### Step 1 — Configure Terraform
 
-Use Terraform to create:
+Navigate to the Terraform directory:
 
-- Ubuntu EC2 instance
-- Private S3 bucket
-- IAM role and instance profile
-- Security group
-- Elastic IP address and association
+```powershell
+cd terraform
+```
 
-### Step 2 — Configure EC2
+Use `terraform.tfvars.example` as a reference to configure local Terraform variables.
 
-Use Ansible to:
+### Step 2 — Initialize Terraform
 
-- Connect to EC2 using SSH
-- Install Nginx
-- Enable and start the Nginx service
-- Deploy the Hello, World! web page
+```powershell
+terraform init
+```
 
-### Step 3 — Verify Deployment
+### Step 3 — Validate Configuration
 
-Verify that:
+```powershell
+terraform validate
+```
 
-- Terraform successfully provisions AWS resources
-- Ansible completes the configuration
-- Nginx is running
-- The web page displays Hello, World!
-- The website is accessible through the Elastic IP
+### Step 4 — Review Infrastructure Plan
 
-## Website URL
+```powershell
+terraform plan
+```
 
-The website URL will be added after deployment.
+Review the proposed changes before deployment.
 
-Expected format:
+### Step 5 — Apply Terraform Configuration
 
-http://YOUR-ELASTIC-IP
+For an appropriately prepared new deployment:
+
+```powershell
+terraform apply
+```
+
+**Note:** The current deployment includes an existing Network ACL HTTP rule imported into Terraform state. Reproducing the project in another AWS environment requires reviewing the target network configuration and handling pre-existing rules appropriately.
+
+## Ansible Configuration and Deployment
+
+### Step 1 — Open Ubuntu WSL
+
+```powershell
+wsl -d Ubuntu-24.04
+```
+
+Navigate to the project's `ansible` directory.
+
+### Step 2 — Configure Inventory
+
+Create a local `inventory.ini` containing the EC2 connection details and SSH private key path.
+
+### Step 3 — Verify SSH Connectivity
+
+```bash
+ansible webservers -i inventory.ini -m ping
+```
+
+A successful response returns `pong`.
+
+### Step 4 — Validate the Playbook
+
+```bash
+ansible-playbook -i inventory.ini install_nginx.yml --syntax-check
+```
+
+### Step 5 — Deploy Nginx and the Custom Webpage
+
+```bash
+ansible-playbook -i inventory.ini install_nginx.yml
+```
+
+The playbook:
+
+- Updates Ubuntu package information.
+- Installs Nginx.
+- Ensures Nginx is running and enabled.
+- Copies the custom HTML file to `/var/www/html/index.html`.
+
+## Deployment Verification
+
+### Terraform Verification
+
+Terraform validation completed successfully.
+
+The final Terraform plan reported:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+### Ansible Verification
+
+The completed deployment playbook reported:
+
+```text
+ok=5
+changed=2
+unreachable=0
+failed=0
+```
+
+The custom webpage deployment task completed successfully.
+
+### Website Verification
+
+The custom Hello, World! webpage was successfully accessed through the public Elastic IP.
+
+**Website:** http://77.113.166.109
+
+The page displays:
+
+**Hello, World!**
+
+Tech Challenge 3 - Terraform and Ansible on AWS
+
+This webpage was deployed using Ansible and is hosted on an AWS EC2 instance running Nginx.
+
+## Deployment Screenshot
+
+![Successful Hello World deployment](docs/hello-world-deployment.png)
+
+The screenshot demonstrates successful deployment and browser verification.
 
 ## Security Considerations
 
-- SSH access will be restricted to a trusted IP address.
-- HTTP access will be allowed on port 80.
-- The S3 bucket will remain private.
-- IAM permissions will follow the principle of least privilege.
-- Sensitive files and credentials will not be committed to GitHub.
-- Terraform state files will be excluded from version control.
+- SSH access is restricted to an approved IP address.
+- HTTP access is allowed on TCP port 80.
+- The HTTP Network ACL rule is managed through Terraform.
+- The S3 bucket remains private.
+- IAM permissions are scoped to project requirements.
+- Terraform state files are excluded from Git.
+- Private SSH keys and credentials are not committed.
+- Environment-specific configuration values are maintained separately.
 
-## Deployment Instructions
+This demonstration uses HTTP rather than HTTPS. TLS configuration would be an appropriate improvement for a production deployment.
 
-Detailed Terraform and Ansible installation, configuration, deployment, and verification instructions will be added as the project is completed and tested.
+## Key Skills Demonstrated
 
-## Documentation
-
-The `docs/` directory will contain screenshots and other evidence of successful deployment.
+- Infrastructure as Code using Terraform
+- AWS EC2 provisioning
+- IAM role and instance profile configuration
+- S3 storage configuration
+- Security group and Network ACL management
+- Elastic IP association
+- Linux server configuration
+- Ansible playbook development
+- Automated Nginx installation
+- Automated HTML webpage deployment
+- Terraform state management and resource import
+- Git and GitHub version control
+- Infrastructure and application verification
 
 ## Submission
 
-The completed project will be submitted through a private GitHub repository shared with the assigned mentor.
+The project is maintained in a private GitHub repository for review by the assigned mentor.
 
-The submission will include:
+The submission includes:
 
 - Terraform configuration files
-- Ansible configuration files and playbooks
-- Complete README documentation
-- A working Hello, World! website URL
-- Deployment verification evidence
+- Ansible playbook and custom HTML webpage
+- Project README documentation
+- Deployment screenshot
+- Working website URL
 
 ## Author
 
